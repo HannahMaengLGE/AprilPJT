@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Lock } from "lucide-react"
+import { Lock, Car, Droplet } from "lucide-react"
 import type { Scenario } from "@/types/calculus-explorer"
 
 interface ScenarioCardProps {
@@ -16,7 +16,7 @@ export function ScenarioCard({ scenario, isLocked, onStart }: ScenarioCardProps)
     <Card className="p-4">
       <div className="mb-3 flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background">
-          {scenario.id === "car" ? "🚗" : "💧"}
+          {scenario.id === "car" ? <Car className="h-5 w-5" /> : <Droplet className="h-5 w-5" />}
         </div>
         <div>
           <p className="text-xs text-muted-foreground">시나리오 {scenario.id === "car" ? "1" : "2"}</p>
