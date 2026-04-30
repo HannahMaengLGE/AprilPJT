@@ -221,10 +221,9 @@ export function FunctionGraph({
         y1={tangentLeftY}
         x2={tangentRightX}
         y2={tangentRightY}
-        stroke="#555"
-        strokeWidth="1.5"
+        stroke="#ef4444"
+        strokeWidth="2"
         strokeDasharray="4 2"
-        clipPath={`inset(0 round 0)`}
       />
 
       {/* Point */}
@@ -232,8 +231,8 @@ export function FunctionGraph({
         cx={pointScreenX}
         cy={pointScreenY}
         r="7"
-        fill="white"
-        stroke="#555"
+        fill="#facc15"
+        stroke="#a16207"
         strokeWidth="2"
       />
     </svg>
