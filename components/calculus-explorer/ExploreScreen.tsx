@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useEffect } from "react"
+import { useState, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { FunctionGraph } from "./FunctionGraph"
 import { InfoPanel } from "./InfoPanel"
@@ -42,12 +42,16 @@ export function ExploreScreen({
 
   const handleNextStep = useCallback(() => {
     if (progress.isLastStep && progress.isCurrentStepCompleted) {
-      onAllComplete?.()
+      if (scenarioId === "tank") {
+        onAllComplete?.()
+      } else {
+        onAllComplete?.()
+      }
     } else {
       progress.nextStep()
       onStepComplete?.(progress.currentStep + 1)
     }
-  }, [progress, onStepComplete, onAllComplete])
+  }, [progress, scenarioId, onStepComplete, onAllComplete])
 
   const currentStepObj = scenario.steps[progress.currentStep - 1]
 

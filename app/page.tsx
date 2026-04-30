@@ -6,11 +6,11 @@ import { ExploreScreen } from "@/components/calculus-explorer/ExploreScreen"
 import { ScenarioComplete } from "@/components/calculus-explorer/ScenarioComplete"
 import { FinalComplete } from "@/components/calculus-explorer/FinalComplete"
 import { SCENARIOS } from "@/lib/calculus-explorer"
-import type { View } from "@/types/calculus-explorer"
+import type { View, ScenarioId } from "@/types/calculus-explorer"
 
 export default function Page() {
   const [view, setView] = useState<View>({ type: "home" })
-  const [unlockedScenarios, setUnlockedScenarios] = useState<Set<string>>(new Set(["car"]))
+  const [unlockedScenarios, setUnlockedScenarios] = useState<Set<ScenarioId>>(new Set(["car"]))
   const [currentStep, setCurrentStep] = useState<Record<string, number>>({
     car: 1,
     tank: 1,
@@ -59,10 +59,14 @@ export default function Page() {
                 }
                 return next
               })
-              setView({
-                type: "scenario-complete",
-                scenarioId: exploreView.scenarioId,
-              })
+              if (exploreView.scenarioId === "tank") {
+                setView({ type: "all-complete" })
+              } else {
+                setView({
+                  type: "scenario-complete",
+                  scenarioId: exploreView.scenarioId,
+                })
+              }
             }}
           />
         </div>
@@ -75,15 +79,7 @@ export default function Page() {
     return (
       <ScenarioComplete
         scenarioId={completeView.scenarioId}
-        onHome={() => {
-          if (completeView.scenarioId === "car") {
-            setView({ type: "home" })
-          } else if (completeView.scenarioId === "tank") {
-            setView({ type: "all-complete" })
-          } else {
-            setView({ type: "home" })
-          }
-        }}
+        onHome={() => setView({ type: "home" })}
       />
     )
   }

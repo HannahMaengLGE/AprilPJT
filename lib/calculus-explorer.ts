@@ -26,6 +26,10 @@ export function isConditionMet(condition: StepCondition, slope: number): boolean
       return slope <= condition.threshold
     case "reach-slope-above":
       return slope >= condition.threshold
+    default: {
+      const exhaustive: never = condition
+      return exhaustive
+    }
   }
 }
 
@@ -54,7 +58,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       {
         id: 3,
         question: "기울기가 음수가 되는 구간은 어디인가요?",
-        condition: { type: "reach-slope-below", threshold: -0.5 },
+        condition: { type: "reach-slope-below", threshold: 0 },
         discoveryMessage: "발견! 기울기가 음수인 구간이 있어요. 차가 반대 방향으로 가고 있다는 뜻이에요.",
       },
       {
