@@ -67,7 +67,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
   car: {
     id: "car",
     title: "달리는 차의 속도",
-    description: "차가 달리는 경로에서 순간 속도가 어떻게 변하는지 탐구해보세요",
+    description: "차가 달리는 경로에서 순간 속도를 탐구해보세요",
     fn: (x) => x * x,
     derivative: (x) => 2 * x,
     domain: [-3, 3],
