@@ -10,8 +10,6 @@ describe("ExploreScreen", () => {
       <ExploreScreen
         scenarioId="car"
         onBack={mockOnBack}
-        currentStep={1}
-        currentQuestion="점을 움직이면 무엇이 변하나요?"
       />
     )
 
@@ -24,8 +22,6 @@ describe("ExploreScreen", () => {
       <ExploreScreen
         scenarioId="car"
         onBack={mockOnBack}
-        currentStep={1}
-        currentQuestion="테스트"
       />
     )
 
@@ -37,12 +33,10 @@ describe("ExploreScreen", () => {
       <ExploreScreen
         scenarioId="car"
         onBack={mockOnBack}
-        currentStep={2}
-        currentQuestion="테스트"
       />
     )
 
-    expect(screen.getByText(/2\/5단계/)).toBeInTheDocument()
+    expect(screen.getByText(/1\/5단계/)).toBeInTheDocument()
   })
 
   it("shows initial placeholder text for info panel", () => {
@@ -50,8 +44,6 @@ describe("ExploreScreen", () => {
       <ExploreScreen
         scenarioId="car"
         onBack={mockOnBack}
-        currentStep={1}
-        currentQuestion="테스트"
       />
     )
 
@@ -63,8 +55,6 @@ describe("ExploreScreen", () => {
       <ExploreScreen
         scenarioId="car"
         onBack={mockOnBack}
-        currentStep={1}
-        currentQuestion="테스트"
       />
     )
 
@@ -77,8 +67,6 @@ describe("ExploreScreen", () => {
       <ExploreScreen
         scenarioId="tank"
         onBack={mockOnBack}
-        currentStep={1}
-        currentQuestion="테스트"
       />
     )
 
@@ -90,8 +78,6 @@ describe("ExploreScreen", () => {
       <ExploreScreen
         scenarioId="car"
         onBack={mockOnBack}
-        currentStep={1}
-        currentQuestion="테스트"
       />
     )
 

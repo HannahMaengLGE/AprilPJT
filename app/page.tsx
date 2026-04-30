@@ -36,18 +36,31 @@ export default function Page() {
   }
 
   if (view.type === "explore") {
-    const scenario = SCENARIOS[view.scenarioId]
-    const step = currentStep[view.scenarioId] || 1
-    const currentStepObj = scenario.steps[step - 1]
-
     return (
       <div className="min-h-screen bg-background p-6">
         <div className="mx-auto max-w-4xl">
           <ExploreScreen
             scenarioId={view.scenarioId}
             onBack={handleBack}
-            currentStep={step}
-            currentQuestion={currentStepObj?.question || ""}
+            onStepComplete={(step) => {
+              setCurrentStep((prev) => ({
+                ...prev,
+                [view.scenarioId]: step,
+              }))
+            }}
+            onAllComplete={() => {
+              setUnlockedScenarios((prev) => {
+                const next = new Set(prev)
+                if (view.scenarioId === "car") {
+                  next.add("tank")
+                }
+                return next
+              })
+              setView({
+                type: "scenario-complete",
+                scenarioId: view.scenarioId,
+              })
+            }}
           />
         </div>
       </div>
