@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { HomeScreen } from "@/components/calculus-explorer/HomeScreen"
 import { ExploreScreen } from "@/components/calculus-explorer/ExploreScreen"
+import { ScenarioComplete } from "@/components/calculus-explorer/ScenarioComplete"
+import { FinalComplete } from "@/components/calculus-explorer/FinalComplete"
 import { SCENARIOS } from "@/lib/calculus-explorer"
 import type { View } from "@/types/calculus-explorer"
 
@@ -36,29 +38,30 @@ export default function Page() {
   }
 
   if (view.type === "explore") {
+    const exploreView = view as Extract<View, { type: "explore" }>
     return (
       <div className="min-h-screen bg-background p-6">
         <div className="mx-auto max-w-4xl">
           <ExploreScreen
-            scenarioId={view.scenarioId}
+            scenarioId={exploreView.scenarioId}
             onBack={handleBack}
             onStepComplete={(step) => {
               setCurrentStep((prev) => ({
                 ...prev,
-                [view.scenarioId]: step,
+                [exploreView.scenarioId]: step,
               }))
             }}
             onAllComplete={() => {
               setUnlockedScenarios((prev) => {
                 const next = new Set(prev)
-                if (view.scenarioId === "car") {
+                if (exploreView.scenarioId === "car") {
                   next.add("tank")
                 }
                 return next
               })
               setView({
                 type: "scenario-complete",
-                scenarioId: view.scenarioId,
+                scenarioId: exploreView.scenarioId,
               })
             }}
           />
@@ -67,5 +70,34 @@ export default function Page() {
     )
   }
 
-  return <div>TODO: {view.type}</div>
+  if (view.type === "scenario-complete") {
+    const completeView = view as Extract<View, { type: "scenario-complete" }>
+    return (
+      <ScenarioComplete
+        scenarioId={completeView.scenarioId}
+        onHome={() => {
+          if (completeView.scenarioId === "car") {
+            setView({ type: "home" })
+          } else if (completeView.scenarioId === "tank") {
+            setView({ type: "all-complete" })
+          } else {
+            setView({ type: "home" })
+          }
+        }}
+      />
+    )
+  }
+
+  if (view.type === "all-complete") {
+    return (
+      <FinalComplete
+        onHome={() => {
+          setView({ type: "home" })
+        }}
+      />
+    )
+  }
+
+  const exhaustive: never = view
+  return exhaustive
 }
