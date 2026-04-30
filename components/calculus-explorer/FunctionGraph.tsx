@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { slopeAt } from "@/lib/calculus-explorer"
 import type { Scenario } from "@/types/calculus-explorer"
 
@@ -16,22 +16,42 @@ const CANVAS_HEIGHT = 280
 const PADDING = 20
 const GRAPH_WIDTH = CANVAS_WIDTH - 2 * PADDING
 const GRAPH_HEIGHT = CANVAS_HEIGHT - 2 * PADDING
-const ORIGIN_X = PADDING + GRAPH_WIDTH / 2
-const ORIGIN_Y = PADDING + GRAPH_HEIGHT / 2
 
-function getScreenCoords(x: number, y: number, scenario: Scenario) {
+interface Viewport {
+  domain: [number, number]
+  yRange: [number, number]
+}
+
+function computeYRange(scenario: Scenario): [number, number] {
   const [domainMin, domainMax] = scenario.domain
-  const domainWidth = domainMax - domainMin
-  const screenX = ORIGIN_X + ((x - domainMin) / domainWidth) * GRAPH_WIDTH
-  const screenY = ORIGIN_Y - (y / 4) * GRAPH_HEIGHT
+  let yMin = Infinity
+  let yMax = -Infinity
+  const samples = 100
+  for (let i = 0; i <= samples; i++) {
+    const t = i / samples
+    const x = domainMin + t * (domainMax - domainMin)
+    const y = scenario.fn(x)
+    if (y < yMin) yMin = y
+    if (y > yMax) yMax = y
+  }
+  yMin = Math.min(yMin, 0)
+  yMax = Math.max(yMax, 0)
+  const range = yMax - yMin
+  const pad = range > 0 ? range * 0.1 : 1
+  return [yMin - pad, yMax + pad]
+}
+
+function toScreen(x: number, y: number, viewport: Viewport) {
+  const [domainMin, domainMax] = viewport.domain
+  const [yMin, yMax] = viewport.yRange
+  const screenX = PADDING + ((x - domainMin) / (domainMax - domainMin)) * GRAPH_WIDTH
+  const screenY = PADDING + GRAPH_HEIGHT - ((y - yMin) / (yMax - yMin)) * GRAPH_HEIGHT
   return { screenX, screenY }
 }
 
-function getWorldCoords(screenX: number, screenY: number, scenario: Scenario) {
-  const [domainMin, domainMax] = scenario.domain
-  const domainWidth = domainMax - domainMin
-  const x = domainMin + ((screenX - ORIGIN_X) / GRAPH_WIDTH) * domainWidth
-  return x
+function fromScreenX(screenX: number, viewport: Viewport): number {
+  const [domainMin, domainMax] = viewport.domain
+  return domainMin + ((screenX - PADDING) / GRAPH_WIDTH) * (domainMax - domainMin)
 }
 
 export function FunctionGraph({
@@ -44,27 +64,59 @@ export function FunctionGraph({
   const [isDragging, setIsDragging] = useState(false)
   const dragRef = useRef(false)
 
-  const curve = []
-  const [domainMin, domainMax] = scenario.domain
-  const domainWidth = domainMax - domainMin
+  const viewport = useMemo<Viewport>(
+    () => ({
+      domain: scenario.domain,
+      yRange: computeYRange(scenario),
+    }),
+    [scenario]
+  )
+
+  const [domainMin, domainMax] = viewport.domain
+
+  // Curve points
+  const curve: [number, number][] = []
   const stepCount = 100
   for (let i = 0; i <= stepCount; i++) {
     const t = i / stepCount
-    const worldX = domainMin + t * domainWidth
+    const worldX = domainMin + t * (domainMax - domainMin)
     const worldY = scenario.fn(worldX)
-    const { screenX, screenY } = getScreenCoords(worldX, worldY, scenario)
+    const { screenX, screenY } = toScreen(worldX, worldY, viewport)
     curve.push([screenX, screenY])
   }
 
+  // Current point
   const currentY = scenario.fn(x)
-  const { screenX, screenY } = getScreenCoords(x, currentY, scenario)
+  const { screenX: pointScreenX, screenY: pointScreenY } = toScreen(
+    x,
+    currentY,
+    viewport
+  )
 
+  // Slope
   const slope = slopeAt(scenario, x)
   const tangentSlope = scenario.derivative(x)
-  const tangentStartX = ORIGIN_X
-  const tangentStartY = screenY - tangentSlope * (tangentStartX - screenX) * GRAPH_WIDTH / domainWidth / 4
-  const tangentEndX = ORIGIN_X + GRAPH_WIDTH
-  const tangentEndY = screenY - tangentSlope * (tangentEndX - screenX) * GRAPH_WIDTH / domainWidth / 4
+
+  // Tangent line: from x=domainMin to x=domainMax in world coords
+  const tangentLeftWorldY = currentY + tangentSlope * (domainMin - x)
+  const tangentRightWorldY = currentY + tangentSlope * (domainMax - x)
+  const { screenX: tangentLeftX, screenY: tangentLeftY } = toScreen(
+    domainMin,
+    tangentLeftWorldY,
+    viewport
+  )
+  const { screenX: tangentRightX, screenY: tangentRightY } = toScreen(
+    domainMax,
+    tangentRightWorldY,
+    viewport
+  )
+
+  // Axes positions
+  const yAxisScreenX = PADDING + ((0 - domainMin) / (domainMax - domainMin)) * GRAPH_WIDTH
+  const [yMin, yMax] = viewport.yRange
+  const xAxisScreenY = PADDING + GRAPH_HEIGHT - ((0 - yMin) / (yMax - yMin)) * GRAPH_HEIGHT
+  const yAxisVisible = yAxisScreenX >= PADDING && yAxisScreenX <= PADDING + GRAPH_WIDTH
+  const xAxisVisible = xAxisScreenY >= PADDING && xAxisScreenY <= PADDING + GRAPH_HEIGHT
 
   const handleMouseDown = () => {
     dragRef.current = true
@@ -76,9 +128,8 @@ export function FunctionGraph({
 
     const svg = svgRef.current
     const rect = svg.getBoundingClientRect()
-    const mouseX = e.clientX - rect.left
-    const worldX = getWorldCoords(mouseX, 0, scenario)
-    const [domainMin, domainMax] = scenario.domain
+    const mouseX = ((e.clientX - rect.left) / rect.width) * CANVAS_WIDTH
+    const worldX = fromScreenX(mouseX, viewport)
     const clampedX = Math.max(domainMin, Math.min(domainMax, worldX))
     onXChange(clampedX)
   }
@@ -101,7 +152,7 @@ export function FunctionGraph({
     <svg
       ref={svgRef}
       viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
-      className="border border-border rounded bg-background"
+      className="border border-border rounded bg-background w-full"
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       style={{ cursor: isDragging ? "grabbing" : "grab" }}
@@ -120,36 +171,66 @@ export function FunctionGraph({
       <rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill={`url(#grid-${scenario.id})`} />
 
       {/* Axes */}
-      <line x1={ORIGIN_X} y1={PADDING} x2={ORIGIN_X} y2={ORIGIN_Y + GRAPH_HEIGHT / 2} stroke="#ccc" strokeWidth="1.5" />
-      <line x1={PADDING} y1={ORIGIN_Y} x2={ORIGIN_X + GRAPH_WIDTH / 2} y2={ORIGIN_Y} stroke="#ccc" strokeWidth="1.5" />
-      <polygon points={`${ORIGIN_X},${PADDING - 4} ${ORIGIN_X - 4},${PADDING + 4} ${ORIGIN_X + 4},${PADDING + 4}`} fill="#ccc" />
-      <polygon points={`${ORIGIN_X + GRAPH_WIDTH / 2 + 4},${ORIGIN_Y} ${ORIGIN_X + GRAPH_WIDTH / 2 - 4},${ORIGIN_Y - 4} ${ORIGIN_X + GRAPH_WIDTH / 2 - 4},${ORIGIN_Y + 4}`} fill="#ccc" />
-      <text x={ORIGIN_X + 8} y={PADDING + 10} fontSize="10" fill="#bbb">y</text>
-      <text x={ORIGIN_X + GRAPH_WIDTH / 2 + 8} y={ORIGIN_Y + 14} fontSize="10" fill="#bbb">x</text>
+      {yAxisVisible && (
+        <>
+          <line
+            x1={yAxisScreenX}
+            y1={PADDING}
+            x2={yAxisScreenX}
+            y2={PADDING + GRAPH_HEIGHT}
+            stroke="#ccc"
+            strokeWidth="1.5"
+          />
+          <polygon
+            points={`${yAxisScreenX},${PADDING - 4} ${yAxisScreenX - 4},${PADDING + 4} ${yAxisScreenX + 4},${PADDING + 4}`}
+            fill="#ccc"
+          />
+          <text x={yAxisScreenX + 6} y={PADDING + 10} fontSize="10" fill="#bbb">y</text>
+        </>
+      )}
+      {xAxisVisible && (
+        <>
+          <line
+            x1={PADDING}
+            y1={xAxisScreenY}
+            x2={PADDING + GRAPH_WIDTH}
+            y2={xAxisScreenY}
+            stroke="#ccc"
+            strokeWidth="1.5"
+          />
+          <polygon
+            points={`${PADDING + GRAPH_WIDTH + 4},${xAxisScreenY} ${PADDING + GRAPH_WIDTH - 4},${xAxisScreenY - 4} ${PADDING + GRAPH_WIDTH - 4},${xAxisScreenY + 4}`}
+            fill="#ccc"
+          />
+          <text x={PADDING + GRAPH_WIDTH - 8} y={xAxisScreenY + 14} fontSize="10" fill="#bbb">x</text>
+        </>
+      )}
 
       {/* Curve */}
       <polyline
-        points={curve.map(([x, y]) => `${x},${y}`).join(" ")}
+        points={curve.map(([cx, cy]) => `${cx},${cy}`).join(" ")}
         fill="none"
         stroke="#888"
         strokeWidth="2"
         strokeLinejoin="round"
       />
 
-      {/* Tangent line */}
+      {/* Tangent line (clipped to graph area) */}
       <line
-        x1={tangentStartX}
-        y1={tangentStartY}
-        x2={tangentEndX}
-        y2={tangentEndY}
+        x1={tangentLeftX}
+        y1={tangentLeftY}
+        x2={tangentRightX}
+        y2={tangentRightY}
         stroke="#555"
         strokeWidth="1.5"
+        strokeDasharray="4 2"
+        clipPath={`inset(0 round 0)`}
       />
 
       {/* Point */}
       <circle
-        cx={screenX}
-        cy={screenY}
+        cx={pointScreenX}
+        cy={pointScreenY}
         r="7"
         fill="white"
         stroke="#555"
