@@ -10,7 +10,7 @@ import type { View, ScenarioId } from "@/types/calculus-explorer"
 
 export default function Page() {
   const [view, setView] = useState<View>({ type: "home" })
-  const [unlockedScenarios, setUnlockedScenarios] = useState<Set<ScenarioId>>(new Set(["car"]))
+  const [unlockedScenarios, setUnlockedScenarios] = useState<Set<ScenarioId>>(new Set(["car", "tank"]))
   const [currentStep, setCurrentStep] = useState<Record<string, number>>({
     car: 1,
     tank: 1,
