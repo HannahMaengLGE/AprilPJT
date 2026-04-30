@@ -35,7 +35,7 @@ describe("FinalComplete", () => {
   it("displays common discoveries between scenarios", () => {
     render(<FinalComplete onHome={mockOnHome} />)
 
-    expect(screen.getByText(/달리는 차/)).toBeInTheDocument()
+    expect(screen.getByText(/롤러코스터/)).toBeInTheDocument()
     expect(screen.getByText(/물탱크/)).toBeInTheDocument()
     expect(screen.getByText(/접선 기울기/)).toBeInTheDocument()
   })

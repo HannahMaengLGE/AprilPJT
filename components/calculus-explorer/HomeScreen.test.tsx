@@ -12,7 +12,7 @@ describe("HomeScreen", () => {
       />
     )
 
-    expect(screen.getByText("달리는 차의 속도")).toBeInTheDocument()
+    expect(screen.getByText("롤러코스터 트랙")).toBeInTheDocument()
     expect(screen.getByText("물탱크 채우기")).toBeInTheDocument()
   })
 

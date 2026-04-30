@@ -23,8 +23,8 @@ export function FinalComplete({ onHome }: FinalCompleteProps) {
         <Card className="p-4 mb-4">
           <p className="text-xs font-bold mb-3 text-muted-foreground">두 탐구에서 공통으로 발견한 것</p>
           <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-            <p>· 달리는 차: 속도가 순간마다 다르다</p>
-            <p>· 물탱크: 채워지는 속도가 순간마다 다르다</p>
+            <p>· 롤러코스터: 트랙의 경사도가 위치마다 다르다</p>
+            <p>· 물탱크: 차오르는 속도가 시간마다 다르다</p>
             <p>· 두 경우 모두 그래프의 접선 기울기가 그 순간의 변화율을 나타낸다</p>
           </div>
         </Card>

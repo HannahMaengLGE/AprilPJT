@@ -7,8 +7,13 @@ import { InfoPanel } from "./InfoPanel"
 import { StepPanel } from "./StepPanel"
 import { FunctionSelector } from "./FunctionSelector"
 import { useExploreProgress } from "@/hooks/useExploreProgress"
-import { CAR_VARIANTS, SCENARIOS } from "@/lib/calculus-explorer"
-import type { CarVariantId, Scenario, ScenarioId } from "@/types/calculus-explorer"
+import { CAR_VARIANTS, SCENARIOS, TANK_VARIANTS } from "@/lib/calculus-explorer"
+import type {
+  CarVariantId,
+  Scenario,
+  ScenarioId,
+  TankVariantId,
+} from "@/types/calculus-explorer"
 import { ArrowLeft } from "lucide-react"
 
 interface ExploreScreenProps {
@@ -42,6 +47,48 @@ function buildCarScenario(variantId: CarVariantId): Scenario {
   }
 }
 
+function buildTankScenario(variantId: TankVariantId): Scenario {
+  const variant = TANK_VARIANTS[variantId]
+  const baseScenario = SCENARIOS.tank
+  return {
+    ...baseScenario,
+    fn: variant.fn,
+    derivative: variant.derivative,
+    domain: variant.domain,
+    initialX: variant.initialX,
+    steps: baseScenario.steps.map((step) => {
+      if (step.id === 2) {
+        return {
+          ...step,
+          condition: {
+            type: "reach-slope-above",
+            threshold: variant.step2Threshold,
+          },
+        }
+      }
+      if (step.id === 3) {
+        return {
+          ...step,
+          condition: {
+            type: "reach-slope-below",
+            threshold: variant.step3Threshold,
+          },
+        }
+      }
+      if (step.id === 4) {
+        return {
+          ...step,
+          condition: {
+            type: "reach-slope-below",
+            threshold: variant.step4Threshold,
+          },
+        }
+      }
+      return step
+    }),
+  }
+}
+
 export function ExploreScreen({
   scenarioId,
   onBack,
@@ -49,13 +96,14 @@ export function ExploreScreen({
   onAllComplete,
 }: ExploreScreenProps) {
   const [carVariantId, setCarVariantId] = useState<CarVariantId>("standard")
+  const [tankVariantId, setTankVariantId] = useState<TankVariantId>("sqrt")
 
   const scenario = useMemo<Scenario>(() => {
     if (scenarioId === "car") {
       return buildCarScenario(carVariantId)
     }
-    return SCENARIOS[scenarioId]
-  }, [scenarioId, carVariantId])
+    return buildTankScenario(tankVariantId)
+  }, [scenarioId, carVariantId, tankVariantId])
 
   const [x, setX] = useState(scenario.initialX)
   const [slope, setSlope] = useState<number | null>(null)
@@ -73,10 +121,22 @@ export function ExploreScreen({
     progress.checkCondition(newSlope)
   }, [progress])
 
-  const handleVariantChange = useCallback(
+  const handleCarVariantChange = useCallback(
     (newVariantId: CarVariantId) => {
       const newVariant = CAR_VARIANTS[newVariantId]
       setCarVariantId(newVariantId)
+      setX(newVariant.initialX)
+      setSlope(null)
+      setHasStarted(false)
+      progress.reset()
+    },
+    [progress]
+  )
+
+  const handleTankVariantChange = useCallback(
+    (newVariantId: TankVariantId) => {
+      const newVariant = TANK_VARIANTS[newVariantId]
+      setTankVariantId(newVariantId)
       setX(newVariant.initialX)
       setSlope(null)
       setHasStarted(false)
@@ -115,12 +175,20 @@ export function ExploreScreen({
         </div>
       </div>
 
-      {/* Function Selector (car only) */}
-      {scenarioId === "car" && (
+      {/* Function Selector */}
+      {scenarioId === "car" ? (
         <FunctionSelector
+          title="트랙 모양 선택"
           variants={Object.values(CAR_VARIANTS)}
           selectedId={carVariantId}
-          onChange={handleVariantChange}
+          onChange={handleCarVariantChange}
+        />
+      ) : (
+        <FunctionSelector
+          title="물 차오름 곡선 선택"
+          variants={Object.values(TANK_VARIANTS)}
+          selectedId={tankVariantId}
+          onChange={handleTankVariantChange}
         />
       )}
 

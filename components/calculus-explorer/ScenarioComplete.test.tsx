@@ -20,7 +20,7 @@ describe("ScenarioComplete", () => {
   it("displays scenario title in subtitle", () => {
     render(<ScenarioComplete scenarioId="car" onHome={mockOnHome} />)
 
-    expect(screen.getByText(/달리는 차의 속도/)).toBeInTheDocument()
+    expect(screen.getByText(/롤러코스터 트랙/)).toBeInTheDocument()
   })
 
   it("displays all summaries", () => {

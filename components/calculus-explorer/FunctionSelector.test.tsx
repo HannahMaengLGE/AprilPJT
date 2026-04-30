@@ -9,27 +9,29 @@ describe("FunctionSelector", () => {
   it("renders all variants as radio buttons", () => {
     render(
       <FunctionSelector
+        title="트랙 모양 선택"
         variants={variants}
         selectedId="standard"
         onChange={vi.fn()}
       />
     )
 
-    expect(screen.getByLabelText(/가속 \(y = x²\)/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/가속 후 감속/)).toBeInTheDocument()
-    expect(screen.getByLabelText(/감속 \(y = -x² \+ 4x\)/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/U자 계곡/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/비대칭 계곡/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/산 모양/)).toBeInTheDocument()
   })
 
   it("marks selected variant as checked", () => {
     render(
       <FunctionSelector
+        title="트랙 모양 선택"
         variants={variants}
         selectedId="accel-decel"
         onChange={vi.fn()}
       />
     )
 
-    const selected = screen.getByLabelText(/가속 후 감속/)
+    const selected = screen.getByLabelText(/비대칭 계곡/)
     expect(selected).toHaveAttribute("aria-checked", "true")
   })
 
@@ -37,13 +39,14 @@ describe("FunctionSelector", () => {
     const onChange = vi.fn()
     render(
       <FunctionSelector
+        title="트랙 모양 선택"
         variants={variants}
         selectedId="standard"
         onChange={onChange}
       />
     )
 
-    const decelOption = screen.getByLabelText(/감속 \(y = -x² \+ 4x\)/)
+    const decelOption = screen.getByLabelText(/산 모양/)
     fireEvent.click(decelOption)
 
     expect(onChange).toHaveBeenCalledWith("decel")
@@ -52,12 +55,13 @@ describe("FunctionSelector", () => {
   it("displays the section title", () => {
     render(
       <FunctionSelector
+        title="트랙 모양 선택"
         variants={variants}
         selectedId="standard"
         onChange={vi.fn()}
       />
     )
 
-    expect(screen.getByText(/차의 속도 프로필 선택/)).toBeInTheDocument()
+    expect(screen.getByText(/트랙 모양 선택/)).toBeInTheDocument()
   })
 })

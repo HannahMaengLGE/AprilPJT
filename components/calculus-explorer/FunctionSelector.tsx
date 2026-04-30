@@ -3,25 +3,31 @@
 import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import type { CarVariant, CarVariantId } from "@/types/calculus-explorer"
 
-interface FunctionSelectorProps {
-  variants: CarVariant[]
-  selectedId: CarVariantId
-  onChange: (id: CarVariantId) => void
+interface VariantOption<TId extends string> {
+  id: TId
+  label: string
 }
 
-export function FunctionSelector({
+interface FunctionSelectorProps<TId extends string> {
+  title: string
+  variants: VariantOption<TId>[]
+  selectedId: TId
+  onChange: (id: TId) => void
+}
+
+export function FunctionSelector<TId extends string>({
+  title,
   variants,
   selectedId,
   onChange,
-}: FunctionSelectorProps) {
+}: FunctionSelectorProps<TId>) {
   return (
     <Card className="p-3">
-      <p className="mb-2 text-xs font-bold">차의 속도 프로필 선택</p>
+      <p className="mb-2 text-xs font-bold">{title}</p>
       <RadioGroup
         value={selectedId}
-        onValueChange={(value) => onChange(value as CarVariantId)}
+        onValueChange={(value) => onChange(value as TId)}
         className="gap-2"
       >
         {variants.map((variant) => (

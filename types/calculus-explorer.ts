@@ -12,6 +12,20 @@ export interface CarVariant {
   step4Threshold: number
 }
 
+export type TankVariantId = "sqrt" | "cbrt" | "fourth-root"
+
+export interface TankVariant {
+  id: TankVariantId
+  label: string
+  fn: (x: number) => number
+  derivative: (x: number) => number
+  domain: [number, number]
+  initialX: number
+  step2Threshold: number
+  step3Threshold: number
+  step4Threshold: number
+}
+
 export type StepCondition =
   | { type: "free-explore" }
   | { type: "reach-zero-slope"; threshold: number }
