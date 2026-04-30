@@ -1,13 +1,14 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { FunctionGraph } from "./FunctionGraph"
 import { InfoPanel } from "./InfoPanel"
 import { StepPanel } from "./StepPanel"
+import { FunctionSelector } from "./FunctionSelector"
 import { useExploreProgress } from "@/hooks/useExploreProgress"
-import { SCENARIOS } from "@/lib/calculus-explorer"
-import type { ScenarioId } from "@/types/calculus-explorer"
+import { CAR_VARIANTS, SCENARIOS } from "@/lib/calculus-explorer"
+import type { CarVariantId, Scenario, ScenarioId } from "@/types/calculus-explorer"
 import { ArrowLeft } from "lucide-react"
 
 interface ExploreScreenProps {
@@ -17,18 +18,50 @@ interface ExploreScreenProps {
   onAllComplete?: () => void
 }
 
+function buildCarScenario(variantId: CarVariantId): Scenario {
+  const variant = CAR_VARIANTS[variantId]
+  const baseScenario = SCENARIOS.car
+  return {
+    ...baseScenario,
+    fn: variant.fn,
+    derivative: variant.derivative,
+    domain: variant.domain,
+    initialX: variant.initialX,
+    steps: baseScenario.steps.map((step) => {
+      if (step.id === 4) {
+        return {
+          ...step,
+          condition: {
+            type: "reach-slope-below",
+            threshold: variant.step4Threshold,
+          },
+        }
+      }
+      return step
+    }),
+  }
+}
+
 export function ExploreScreen({
   scenarioId,
   onBack,
   onStepComplete,
   onAllComplete,
 }: ExploreScreenProps) {
-  const scenario = SCENARIOS[scenarioId]
+  const [carVariantId, setCarVariantId] = useState<CarVariantId>("standard")
+
+  const scenario = useMemo<Scenario>(() => {
+    if (scenarioId === "car") {
+      return buildCarScenario(carVariantId)
+    }
+    return SCENARIOS[scenarioId]
+  }, [scenarioId, carVariantId])
+
   const [x, setX] = useState(scenario.initialX)
   const [slope, setSlope] = useState<number | null>(null)
   const [hasStarted, setHasStarted] = useState(false)
 
-  const progress = useExploreProgress({ scenarioId })
+  const progress = useExploreProgress({ scenarioId, scenario })
 
   const handleXChange = useCallback((newX: number) => {
     setX(newX)
@@ -40,20 +73,26 @@ export function ExploreScreen({
     progress.checkCondition(newSlope)
   }, [progress])
 
+  const handleVariantChange = useCallback(
+    (newVariantId: CarVariantId) => {
+      const newVariant = CAR_VARIANTS[newVariantId]
+      setCarVariantId(newVariantId)
+      setX(newVariant.initialX)
+      setSlope(null)
+      setHasStarted(false)
+      progress.reset()
+    },
+    [progress]
+  )
+
   const handleNextStep = useCallback(() => {
     if (progress.isLastStep && progress.isCurrentStepCompleted) {
-      if (scenarioId === "tank") {
-        onAllComplete?.()
-      } else {
-        onAllComplete?.()
-      }
+      onAllComplete?.()
     } else {
       progress.nextStep()
       onStepComplete?.(progress.currentStep + 1)
     }
-  }, [progress, scenarioId, onStepComplete, onAllComplete])
-
-  const currentStepObj = scenario.steps[progress.currentStep - 1]
+  }, [progress, onStepComplete, onAllComplete])
 
   return (
     <div className="space-y-4">
@@ -75,6 +114,15 @@ export function ExploreScreen({
           <p className="font-bold">{scenario.title}</p>
         </div>
       </div>
+
+      {/* Function Selector (car only) */}
+      {scenarioId === "car" && (
+        <FunctionSelector
+          variants={Object.values(CAR_VARIANTS)}
+          selectedId={carVariantId}
+          onChange={handleVariantChange}
+        />
+      )}
 
       {/* Main content */}
       <div className="flex flex-col gap-4 md:flex-row">

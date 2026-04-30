@@ -1,5 +1,17 @@
 export type ScenarioId = "car" | "tank"
 
+export type CarVariantId = "standard" | "accel-decel" | "decel"
+
+export interface CarVariant {
+  id: CarVariantId
+  label: string
+  fn: (x: number) => number
+  derivative: (x: number) => number
+  domain: [number, number]
+  initialX: number
+  step4Threshold: number
+}
+
 export type StepCondition =
   | { type: "free-explore" }
   | { type: "reach-zero-slope"; threshold: number }

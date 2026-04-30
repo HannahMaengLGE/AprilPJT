@@ -1,4 +1,34 @@
-import type { Scenario, ScenarioId, StepCondition } from "@/types/calculus-explorer"
+import type { CarVariant, CarVariantId, Scenario, ScenarioId, StepCondition } from "@/types/calculus-explorer"
+
+export const CAR_VARIANTS: Record<CarVariantId, CarVariant> = {
+  standard: {
+    id: "standard",
+    label: "가속 (y = x²)",
+    fn: (x) => x * x,
+    derivative: (x) => 2 * x,
+    domain: [-3, 3],
+    initialX: 1.5,
+    step4Threshold: -4.8,
+  },
+  "accel-decel": {
+    id: "accel-decel",
+    label: "가속 후 감속 (y = x² - 2x)",
+    fn: (x) => x * x - 2 * x,
+    derivative: (x) => 2 * x - 2,
+    domain: [-3, 3],
+    initialX: 2,
+    step4Threshold: -4.8,
+  },
+  decel: {
+    id: "decel",
+    label: "감속 (y = -x² + 4x)",
+    fn: (x) => -x * x + 4 * x,
+    derivative: (x) => -2 * x + 4,
+    domain: [-3, 3],
+    initialX: 0.5,
+    step4Threshold: -1.8,
+  },
+}
 
 export function roundToTenths(value: number): number {
   return Math.round(value * 10) / 10

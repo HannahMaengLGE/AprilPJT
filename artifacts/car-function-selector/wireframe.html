@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wireframe: car-function-selector</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root {
+    --w-bg: #f5f5f5;
+    --w-border: #ccc;
+    --w-text: #555;
+    --w-muted: #aaa;
+    --w-fill: #eee;
+  }
+
+  * {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    color: var(--w-text);
+  }
+
+  body { background: var(--w-bg); }
+
+  nav { position: sticky; top: 0; z-index: 40; background: var(--w-bg); border-bottom: 1px solid var(--w-border); }
+  nav button { cursor: pointer; font-size: 13px; }
+  nav button:hover { background: var(--w-fill); border-radius: 4px; }
+  nav button.active { font-weight: bold; border-bottom: 2px solid var(--w-text); }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .vp-toggle button {
+    font-size: 12px; padding: 2px 8px;
+    border: 1px solid var(--w-border); cursor: pointer; background: white;
+  }
+  .vp-toggle button:first-child { border-radius: 4px 0 0 4px; }
+  .vp-toggle button:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+  .vp-toggle button.active { background: var(--w-text); color: white; }
+
+  body.viewport-mobile .screen-content {
+    max-width: 375px !important;
+    margin: 24px auto !important;
+    border: 2px solid var(--w-border);
+    border-radius: 24px;
+    min-height: 667px;
+    background: white;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    padding: 32px 16px !important;
+  }
+
+  .screen-notes {
+    background: #fffde7;
+    border-left: 3px solid #ffd54f;
+    padding: 12px 16px;
+    margin-top: 24px;
+    font-size: 13px;
+    border-radius: 0 4px 4px 0;
+  }
+  .screen-notes summary {
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 12px;
+    color: #b0a050;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .screen-notes p { margin: 6px 0 2px; color: #777; }
+  .screen-notes ul { margin: 4px 0 0 16px; padding: 0; color: #777; }
+  .screen-notes li { margin: 2px 0; }
+
+  /* 라디오 버튼 그룹 */
+  .w-radio-group { display: flex; flex-direction: column; gap: 8px; }
+  .w-radio { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--w-border); border-radius: 4px; cursor: pointer; }
+  .w-radio input[type="radio"] { cursor: pointer; }
+  .w-radio:hover { background: var(--w-fill); }
+  .w-radio.active { border: 2px solid var(--w-text); background: #f0f0f0; }
+
+  /* SVG 그래프 영역 */
+  .w-graph-container { border: 1px solid var(--w-border); border-radius: 4px; background: white; padding: 12px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+  .w-graph-placeholder { width: 100%; height: 100%; background: linear-gradient(135deg, #f5f5f5 25%, transparent 25%, transparent 75%, #f5f5f5 75%, #f5f5f5), linear-gradient(135deg, #f5f5f5 25%, transparent 25%, transparent 75%, #f5f5f5 75%, #f5f5f5); background-size: 20px 20px; background-position: 0 0, 10px 10px; }
+
+  /* 정보 패널 */
+  .w-info-box { border: 1px solid var(--w-border); border-radius: 4px; padding: 12px; background: white; }
+  .w-info-row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 13px; }
+  .w-info-label { color: var(--w-muted); }
+  .w-info-value { font-weight: bold; }
+
+  /* 단계 패널 */
+  .w-step-indicator { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 8px; background: var(--w-fill); border-radius: 4px; font-size: 12px; }
+  .w-step-number { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid var(--w-border); border-radius: 50%; font-weight: bold; }
+  .w-step-indicator.completed { background: #e8f5e9; }
+  .w-step-indicator.completed .w-step-number { background: #4caf50; color: white; border: none; }
+</style>
+</head>
+<body class="p-0 m-0 viewport-mobile">
+
+<nav class="flex items-center gap-4 px-6 py-2">
+  <span class="text-xs" style="color:var(--w-muted)">wireframe</span>
+  <button id="nav-0" onclick="show(0)" class="px-2 py-1">초기 상태 (y=x²)</button>
+  <button id="nav-1" onclick="show(1)" class="px-2 py-1">함수 변경 (y=x²-2x)</button>
+  <button id="nav-2" onclick="show(2)" class="px-2 py-1">함수 변경 (y=-x²+4x)</button>
+  <button id="nav-3" onclick="show(3)" class="px-2 py-1">진행 중 함수 변경</button>
+  <div class="vp-toggle flex ml-auto">
+    <button id="vp-desktop" onclick="setViewport('desktop')">Desktop</button>
+    <button id="vp-mobile" onclick="setViewport('mobile')" class="active">Mobile</button>
+  </div>
+</nav>
+
+<!-- Screen 0: 초기 상태 (y=x²) -->
+<div id="screen-0" class="screen" data-scenario="car-function-selector-001">
+  <div class="screen-content @container max-w-6xl mx-auto p-6">
+    <h2 class="text-lg font-bold mb-5" style="color:var(--w-muted); border-bottom:1px solid var(--w-border); padding-bottom:8px;">
+      탐구 화면 - 초기 상태 (y=x²)
+    </h2>
+
+    <!-- 헤더 -->
+    <div class="flex items-center gap-3 mb-4">
+      <button style="border:1px solid var(--w-border); padding:4px 8px; border-radius:4px; cursor:pointer;">← 홈</button>
+      <div style="flex:1;">
+        <p style="font-size:12px; color:var(--w-muted);">시나리오 1 · 1/5단계</p>
+        <p style="font-weight:bold;">달리는 차의 속도</p>
+      </div>
+    </div>
+
+    <!-- 함수 선택 라디오 버튼 -->
+    <div class="mb-4 p-3 rounded-lg" style="border:1px solid var(--w-border); background:white;">
+      <p style="font-size:12px; font-weight:bold; margin-bottom:10px;">차의 속도 프로필 선택:</p>
+      <div class="w-radio-group">
+        <label class="w-radio active">
+          <input type="radio" name="function" checked style="width:14px; height:14px;">
+          <span>가속 (y = x²)</span>
+        </label>
+        <label class="w-radio">
+          <input type="radio" name="function" style="width:14px; height:14px;">
+          <span>가속 후 감속 (y = x² - 2x)</span>
+        </label>
+        <label class="w-radio">
+          <input type="radio" name="function" style="width:14px; height:14px;">
+          <span>감속 (y = -x² + 4x)</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 메인 콘텐츠 -->
+    <div class="grid gap-4 @md:grid-cols-2">
+      <!-- 좌측: 그래프 -->
+      <div>
+        <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">그래프</p>
+        <div class="w-graph-container">
+          <div class="w-graph-placeholder"></div>
+        </div>
+        <p style="font-size:11px; color:var(--w-muted); margin-top:8px;">점을 드래그하면 기울기가 실시간 계산됨</p>
+      </div>
+
+      <!-- 우측: 정보 + 단계 -->
+      <div class="space-y-3">
+        <!-- 정보 패널 -->
+        <div class="w-info-box">
+          <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">현재 상태</p>
+          <div class="w-info-row">
+            <span class="w-info-label">기울기 (m):</span>
+            <span class="w-info-value">점을 움직여 보세요</span>
+          </div>
+          <div class="w-info-row">
+            <span class="w-info-label">x값:</span>
+            <span class="w-info-value">-</span>
+          </div>
+        </div>
+
+        <!-- 단계 패널 -->
+        <div class="w-info-box">
+          <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">학습 단계</p>
+
+          <div class="w-step-indicator active">
+            <div class="w-step-number">1</div>
+            <div>
+              <p style="font-weight:bold; font-size:12px;">점을 움직이면 무엇이 변하나요?</p>
+              <p style="font-size:11px; color:var(--w-muted); margin-top:2px;">진행 중...</p>
+            </div>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">2</div>
+            <p style="font-size:12px; color:var(--w-muted);">기울기가 0인 지점을 찾아보세요</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">3</div>
+            <p style="font-size:12px; color:var(--w-muted);">기울기가 음수가 되는 구간은 어디인가요?</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">4</div>
+            <p style="font-size:12px; color:var(--w-muted);">가장 빠르게 내려가는 지점은 어디인가요?</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">5</div>
+            <p style="font-size:12px; color:var(--w-muted);">전체 경로에서 속도는 어떻게 변했나요?</p>
+          </div>
+
+          <button style="width:100%; margin-top:12px; padding:8px; background:var(--w-fill); border:1px solid var(--w-border); border-radius:4px; cursor:not-allowed; opacity:0.6;">다음 단계</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <p>홈에서 "시나리오 1" 시작 → 탐구 화면 진입</p>
+        <ul>
+          <li>트리거: 시나리오 1 "시작하기" 클릭</li>
+          <li>인터랙션: 함수 라디오 버튼으로 y=x², y=x²-2x, y=-x²+4x 중 선택 / 그래프에서 점 드래그</li>
+          <li>전환: "홈" 클릭 → 홈화면 / "다음 단계" 클릭 → Step 2로 진행</li>
+          <li>기본값: y=x² 선택됨</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- Screen 1: 함수 변경 (y=x²-2x) -->
+<div id="screen-1" class="screen" data-scenario="car-function-selector-002">
+  <div class="screen-content @container max-w-6xl mx-auto p-6">
+    <h2 class="text-lg font-bold mb-5" style="color:var(--w-muted); border-bottom:1px solid var(--w-border); padding-bottom:8px;">
+      탐구 화면 - 함수 변경 (y=x²-2x)
+    </h2>
+
+    <div class="flex items-center gap-3 mb-4">
+      <button style="border:1px solid var(--w-border); padding:4px 8px; border-radius:4px; cursor:pointer;">← 홈</button>
+      <div style="flex:1;">
+        <p style="font-size:12px; color:var(--w-muted);">시나리오 1 · 1/5단계</p>
+        <p style="font-weight:bold;">달리는 차의 속도</p>
+      </div>
+    </div>
+
+    <div class="mb-4 p-3 rounded-lg" style="border:1px solid var(--w-border); background:white;">
+      <p style="font-size:12px; font-weight:bold; margin-bottom:10px;">차의 속도 프로필 선택:</p>
+      <div class="w-radio-group">
+        <label class="w-radio">
+          <input type="radio" name="function" style="width:14px; height:14px;">
+          <span>가속 (y = x²)</span>
+        </label>
+        <label class="w-radio active">
+          <input type="radio" name="function" checked style="width:14px; height:14px;">
+          <span>가속 후 감속 (y = x² - 2x)</span>
+        </label>
+        <label class="w-radio">
+          <input type="radio" name="function" style="width:14px; height:14px;">
+          <span>감속 (y = -x² + 4x)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="grid gap-4 @md:grid-cols-2">
+      <div>
+        <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">그래프</p>
+        <div class="w-graph-container">
+          <div class="w-graph-placeholder"></div>
+        </div>
+        <p style="font-size:11px; color:var(--w-muted); margin-top:8px;">함수 변경 시 그래프 즉시 업데이트</p>
+      </div>
+
+      <div class="space-y-3">
+        <div class="w-info-box">
+          <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">현재 상태</p>
+          <div class="w-info-row">
+            <span class="w-info-label">기울기 (m):</span>
+            <span class="w-info-value">점을 움직여 보세요</span>
+          </div>
+          <div class="w-info-row">
+            <span class="w-info-label">x값:</span>
+            <span class="w-info-value">-</span>
+          </div>
+        </div>
+
+        <div class="w-info-box">
+          <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">학습 단계</p>
+
+          <div class="w-step-indicator active">
+            <div class="w-step-number">1</div>
+            <div>
+              <p style="font-weight:bold; font-size:12px;">점을 움직이면 무엇이 변하나요?</p>
+              <p style="font-size:11px; color:var(--w-muted); margin-top:2px;">진행 중...</p>
+            </div>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">2</div>
+            <p style="font-size:12px; color:var(--w-muted);">기울기가 0인 지점을 찾아보세요</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">3</div>
+            <p style="font-size:12px; color:var(--w-muted);">기울기가 음수가 되는 구간은 어디인가요?</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">4</div>
+            <p style="font-size:12px; color:var(--w-muted);">가장 빠르게 내려가는 지점은 어디인가요?</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">5</div>
+            <p style="font-size:12px; color:var(--w-muted);">전체 경로에서 속도는 어떻게 변했나요?</p>
+          </div>
+
+          <button style="width:100%; margin-top:12px; padding:8px; background:var(--w-fill); border:1px solid var(--w-border); border-radius:4px; cursor:not-allowed; opacity:0.6;">다음 단계</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <p>함수 라디오 버튼 선택 변경 → 그래프 즉시 업데이트</p>
+        <ul>
+          <li>트리거: 라디오 버튼 클릭 (다른 함수 선택)</li>
+          <li>인터랙션: 선택한 라디오 버튼이 변경됨 / 그래프가 새 함수로 즉시 재렌더링 / 도함수 계산 즉시 업데이트</li>
+          <li>전환: 다른 라디오 버튼 클릭 → 그래프 변경</li>
+          <li>상태 유지: 진행 중인 단계와 발견 메시지는 그대로 유지</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- Screen 2: 함수 변경 (y=-x²+4x) -->
+<div id="screen-2" class="screen" data-scenario="car-function-selector-003">
+  <div class="screen-content @container max-w-6xl mx-auto p-6">
+    <h2 class="text-lg font-bold mb-5" style="color:var(--w-muted); border-bottom:1px solid var(--w-border); padding-bottom:8px;">
+      탐구 화면 - 함수 변경 (y=-x²+4x)
+    </h2>
+
+    <div class="flex items-center gap-3 mb-4">
+      <button style="border:1px solid var(--w-border); padding:4px 8px; border-radius:4px; cursor:pointer;">← 홈</button>
+      <div style="flex:1;">
+        <p style="font-size:12px; color:var(--w-muted);">시나리오 1 · 1/5단계</p>
+        <p style="font-weight:bold;">달리는 차의 속도</p>
+      </div>
+    </div>
+
+    <div class="mb-4 p-3 rounded-lg" style="border:1px solid var(--w-border); background:white;">
+      <p style="font-size:12px; font-weight:bold; margin-bottom:10px;">차의 속도 프로필 선택:</p>
+      <div class="w-radio-group">
+        <label class="w-radio">
+          <input type="radio" name="function" style="width:14px; height:14px;">
+          <span>가속 (y = x²)</span>
+        </label>
+        <label class="w-radio">
+          <input type="radio" name="function" style="width:14px; height:14px;">
+          <span>가속 후 감속 (y = x² - 2x)</span>
+        </label>
+        <label class="w-radio active">
+          <input type="radio" name="function" checked style="width:14px; height:14px;">
+          <span>감속 (y = -x² + 4x)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="grid gap-4 @md:grid-cols-2">
+      <div>
+        <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">그래프</p>
+        <div class="w-graph-container">
+          <div class="w-graph-placeholder"></div>
+        </div>
+        <p style="font-size:11px; color:var(--w-muted); margin-top:8px;">함수별로 다른 도함수와 기울기 범위</p>
+      </div>
+
+      <div class="space-y-3">
+        <div class="w-info-box">
+          <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">현재 상태</p>
+          <div class="w-info-row">
+            <span class="w-info-label">기울기 (m):</span>
+            <span class="w-info-value">점을 움직여 보세요</span>
+          </div>
+          <div class="w-info-row">
+            <span class="w-info-label">x값:</span>
+            <span class="w-info-value">-</span>
+          </div>
+        </div>
+
+        <div class="w-info-box">
+          <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">학습 단계</p>
+
+          <div class="w-step-indicator active">
+            <div class="w-step-number">1</div>
+            <div>
+              <p style="font-weight:bold; font-size:12px;">점을 움직이면 무엇이 변하나요?</p>
+              <p style="font-size:11px; color:var(--w-muted); margin-top:2px;">진행 중...</p>
+            </div>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">2</div>
+            <p style="font-size:12px; color:var(--w-muted);">기울기가 0인 지점을 찾아보세요</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">3</div>
+            <p style="font-size:12px; color:var(--w-muted);">기울기가 음수가 되는 구간은 어디인가요?</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">4</div>
+            <p style="font-size:12px; color:var(--w-muted);">가장 빠르게 내려가는 지점은 어디인가요?</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">5</div>
+            <p style="font-size:12px; color:var(--w-muted);">전체 경로에서 속도는 어떻게 변했나요?</p>
+          </div>
+
+          <button style="width:100%; margin-top:12px; padding:8px; background:var(--w-fill); border:1px solid var(--w-border); border-radius:4px; cursor:not-allowed; opacity:0.6;">다음 단계</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <p>세 번째 함수 선택 시 역포물선 그래프</p>
+        <ul>
+          <li>함수: y = -x² + 4x (감속 프로필)</li>
+          <li>도함수: f'(x) = -2x + 4</li>
+          <li>기울기 범위: [-2, 4] (함수별로 다름)</li>
+          <li>Step 4 조건: ≤ -2 (이 함수에만 맞춤)</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- Screen 3: 진행 중 함수 변경 → 단계 초기화 -->
+<div id="screen-3" class="screen" data-scenario="car-function-selector-004">
+  <div class="screen-content @container max-w-6xl mx-auto p-6">
+    <h2 class="text-lg font-bold mb-5" style="color:var(--w-muted); border-bottom:1px solid var(--w-border); padding-bottom:8px;">
+      탐구 화면 - 진행 중 함수 변경 → 단계 초기화
+    </h2>
+
+    <div class="flex items-center gap-3 mb-4">
+      <button style="border:1px solid var(--w-border); padding:4px 8px; border-radius:4px; cursor:pointer;">← 홈</button>
+      <div style="flex:1;">
+        <p style="font-size:12px; color:var(--w-muted);">시나리오 1 · 1/5단계</p>
+        <p style="font-weight:bold;">달리는 차의 속도</p>
+      </div>
+    </div>
+
+    <div class="mb-4 p-3 rounded-lg" style="border:1px solid var(--w-border); background:white;">
+      <p style="font-size:12px; font-weight:bold; margin-bottom:10px;">차의 속도 프로필 선택:</p>
+      <div class="w-radio-group">
+        <label class="w-radio">
+          <input type="radio" name="function" style="width:14px; height:14px;">
+          <span>가속 (y = x²)</span>
+        </label>
+        <label class="w-radio active">
+          <input type="radio" name="function" checked style="width:14px; height:14px;">
+          <span>가속 후 감속 (y = x² - 2x)</span>
+        </label>
+        <label class="w-radio">
+          <input type="radio" name="function" style="width:14px; height:14px;">
+          <span>감속 (y = -x² + 4x)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="grid gap-4 @md:grid-cols-2">
+      <div>
+        <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">그래프</p>
+        <div class="w-graph-container">
+          <div class="w-graph-placeholder"></div>
+        </div>
+        <p style="font-size:11px; color:var(--w-muted); margin-top:8px;">함수 변경 시 진행도 초기화됨</p>
+      </div>
+
+      <div class="space-y-3">
+        <div class="w-info-box">
+          <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">현재 상태</p>
+          <div class="w-info-row">
+            <span class="w-info-label">기울기 (m):</span>
+            <span class="w-info-value">점을 움직여 보세요</span>
+          </div>
+          <div class="w-info-row">
+            <span class="w-info-label">x값:</span>
+            <span class="w-info-value">-</span>
+          </div>
+        </div>
+
+        <div class="w-info-box">
+          <p style="font-size:12px; font-weight:bold; margin-bottom:8px;">학습 단계 (초기화됨)</p>
+
+          <div class="w-step-indicator active">
+            <div class="w-step-number">1</div>
+            <div>
+              <p style="font-weight:bold; font-size:12px;">점을 움직이면 무엇이 변하나요?</p>
+              <p style="font-size:11px; color:var(--w-muted); margin-top:2px;">진행 중...</p>
+            </div>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">2</div>
+            <p style="font-size:12px; color:var(--w-muted);">기울기가 0인 지점을 찾아보세요</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">3</div>
+            <p style="font-size:12px; color:var(--w-muted);">기울기가 음수가 되는 구간은 어디인가요?</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">4</div>
+            <p style="font-size:12px; color:var(--w-muted);">가장 빠르게 내려가는 지점은 어디인가요?</p>
+          </div>
+
+          <div class="w-step-indicator">
+            <div class="w-step-number">5</div>
+            <p style="font-size:12px; color:var(--w-muted);">전체 경로에서 속도는 어떻게 변했나요?</p>
+          </div>
+
+          <button style="width:100%; margin-top:12px; padding:8px; background:var(--w-fill); border:1px solid var(--w-border); border-radius:4px; cursor:not-allowed; opacity:0.6;">다음 단계</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen-notes">
+      <details open>
+        <summary>Notes</summary>
+        <p>진행 중 다른 함수 선택 → 단계 초기화</p>
+        <ul>
+          <li>트리거: 이미 Step 2 이상 진행 중인 상태에서 다른 함수 라디오 버튼 클릭</li>
+          <li>인터랙션: 단계 카운터가 1로 초기화 / 이전 발견 메시지 제거 / 완료된 단계 체크마크 제거</li>
+          <li>전환: 새 함수에서 다시 Step 1부터 시작</li>
+          <li>사용자 경험: 함수를 바꾸면 새로운 학습을 시작한다는 피드백</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script>
+var currentScreen = 0;
+var screenIds = [];
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  document.getElementById('screen-' + id).classList.add('active');
+  document.querySelectorAll('nav button[id^="nav-"]').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('nav-' + id).classList.add('active');
+  currentScreen = screenIds.indexOf(id);
+}
+
+function setViewport(mode) {
+  document.body.classList.remove('viewport-mobile', 'viewport-desktop');
+  document.body.classList.add('viewport-' + mode);
+  document.querySelectorAll('.vp-toggle button').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('vp-' + mode).classList.add('active');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('nav button[id^="nav-"]').forEach(function(b) {
+    screenIds.push(parseInt(b.id.replace('nav-', '')));
+  });
+  var first = document.querySelector('nav button[id^="nav-"]');
+  if (first) first.click();
+  lucide.createIcons();
+});
+</script>
+</body>
+</html>

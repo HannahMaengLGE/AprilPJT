@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  CAR_VARIANTS,
   SCENARIOS,
   clampToDomain,
   isConditionMet,
@@ -148,5 +149,44 @@ describe("SCENARIOS structure", () => {
 
   it("tank scenario step 2 condition is reach-slope-above", () => {
     expect(SCENARIOS.tank.steps[1].condition.type).toBe("reach-slope-above")
+  })
+})
+
+describe("CAR_VARIANTS", () => {
+  it("standard variant: derivative(1.5) === 3", () => {
+    expect(CAR_VARIANTS.standard.derivative(1.5)).toBe(3)
+  })
+
+  it("accel-decel variant: derivative(1) === 0 (vertex)", () => {
+    expect(CAR_VARIANTS["accel-decel"].derivative(1)).toBe(0)
+  })
+
+  it("decel variant: derivative(2) === 0 (vertex)", () => {
+    expect(CAR_VARIANTS.decel.derivative(2)).toBe(0)
+  })
+
+  it("standard step4Threshold reachable in domain (-3 to 3)", () => {
+    const variant = CAR_VARIANTS.standard
+    const minDerivativeAtDomain = variant.derivative(variant.domain[0])
+    expect(minDerivativeAtDomain).toBeLessThanOrEqual(variant.step4Threshold)
+  })
+
+  it("accel-decel step4Threshold reachable in domain (-3 to 3)", () => {
+    const variant = CAR_VARIANTS["accel-decel"]
+    const minDerivativeAtDomain = variant.derivative(variant.domain[0])
+    expect(minDerivativeAtDomain).toBeLessThanOrEqual(variant.step4Threshold)
+  })
+
+  it("decel step4Threshold reachable in domain (-3 to 3)", () => {
+    const variant = CAR_VARIANTS.decel
+    const maxX = variant.domain[1]
+    const slopeAtMaxX = variant.derivative(maxX)
+    expect(slopeAtMaxX).toBeLessThanOrEqual(variant.step4Threshold)
+  })
+
+  it("each variant has a non-empty label", () => {
+    expect(CAR_VARIANTS.standard.label.length).toBeGreaterThan(0)
+    expect(CAR_VARIANTS["accel-decel"].label.length).toBeGreaterThan(0)
+    expect(CAR_VARIANTS.decel.label.length).toBeGreaterThan(0)
   })
 })
